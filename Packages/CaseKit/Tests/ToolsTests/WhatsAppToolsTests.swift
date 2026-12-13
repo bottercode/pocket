@@ -345,6 +345,9 @@ struct WhatsAppToolsTests {
         #expect(reply.isError && reply.text == "That number isn't on WhatsApp.")
         await whatsApp.set(failure: WhatsAppFailure.noAnswer)
         #expect(try await run("whatsapp_send", ["to": "Rahul", "text": "hi"]).text.contains("may not have been sent"))
+        await whatsApp.set(failure: WhatsAppFailure.notSent("mention ambiguous"))
+        let unclear = try await run("whatsapp_send", ["to": "Rahul", "text": "hi @Priya"])
+        #expect(unclear.isError && unclear.text.contains("Which full name or number"))
     }
 
     @Test func messageKindsReadPlainly() {

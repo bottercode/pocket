@@ -79,7 +79,9 @@ public enum WhatsAppTools {
             name: "whatsapp_send",
             description: "Sends a WhatsApp message to a person or group, by name, number or chat id, right away, written the way "
                 + "the user would write it. If several match, it lists them: ask the user which one, then send to that "
-                + "one's id. Not for iMessage: use messages_send.",
+                + "one's id. For group mentions, include @Name in text using the member's full contact name or @ followed "
+                + "by their international number with no spaces. If a mention fails, ask for clarification before retrying. "
+                + "Not for iMessage: use messages_send.",
             schema: Toolbox.schema(["to": ["type": "string"], "text": ["type": "string"]])
         ) { input in
             let who = input["to"]?.string ?? "", text = input["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

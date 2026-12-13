@@ -29,6 +29,7 @@ public struct IncomingMessage: Equatable, Identifiable {
 
 struct MessageCard: View {
     var message: IncomingMessage
+    var dismiss: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -45,7 +46,7 @@ struct MessageCard: View {
                     .lineSpacing(3)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
-                ReplyKeys()
+                ReplyKeys(dismiss: dismiss)
             }
             .padding(.leading, Theme.dot + 10)
         }
@@ -57,6 +58,7 @@ struct MessageCard: View {
 // A message that came in while the chat is open, under the answer in place of the chat's keys.
 struct MessageInChat: View {
     var message: IncomingMessage
+    var dismiss: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -74,7 +76,7 @@ struct MessageInChat: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, Theme.dot + 10)
-            ReplyKeys()
+            ReplyKeys(dismiss: dismiss)
                 .padding(.leading, Theme.dot + 10)
         }
         .accessibilityElement(children: .contain)
@@ -84,6 +86,8 @@ struct MessageInChat: View {
 
 // How to answer a message that's showing.
 private struct ReplyKeys: View {
+    var dismiss: () -> Void
+
     var body: some View {
         HStack(spacing: 5) {
             Text("Tap or hold")
@@ -91,6 +95,15 @@ private struct ReplyKeys: View {
             Text("to reply ·")
             Kbd("↑")
             Text("to hide")
+            Spacer(minLength: 4)
+            Button("Dismiss", action: dismiss)
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.ink)
+                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+                .background(Theme.line, in: Capsule())
+                .fixedSize()
+                .help("Clears it from Case. It stays unread in WhatsApp.")
         }
         .font(Theme.detail)
         .foregroundStyle(Theme.faint)

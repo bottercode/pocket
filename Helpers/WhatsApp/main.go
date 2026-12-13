@@ -20,13 +20,11 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waCompanionReg"
-	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
-	"google.golang.org/protobuf/proto"
 )
 
 const sessionFile = "session.sqlite"
@@ -236,7 +234,12 @@ func (h *helper) send(command Command) {
 			chat = found[0].JID
 		}
 	}
-	if _, err := h.client.SendMessage(ctx, chat, &waE2E.Message{Conversation: proto.String(command.Text)}); err != nil {
+	message, err := h.names.outgoing(ctx, chat, command.Text)
+	if err != nil {
+		h.out.send(Event{Event: "sendFailed", ID: command.ID, Reason: err.Error()})
+		return
+	}
+	if _, err := h.client.SendMessage(ctx, chat, message); err != nil {
 		h.out.send(Event{Event: "sendFailed", ID: command.ID, Reason: err.Error()})
 		return
 	}

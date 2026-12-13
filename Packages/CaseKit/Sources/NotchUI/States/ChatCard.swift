@@ -134,7 +134,7 @@ struct ChatCard: View {
                     .lineLimit(2)
                     .padding(.leading, Theme.dot + 10)
             } else if let message = model.messageInChat {
-                MessageInChat(message: message)
+                MessageInChat(message: message, dismiss: { model.onDismissMessage(message.id) })
             } else if let last = model.exchanges.last {
                 HStack(spacing: 5) {
                     if last.status == .working {

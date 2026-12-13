@@ -58,6 +58,7 @@ public final class NotchModel {
     public var meetingNotes: MeetingNotesCard?
     public var onOpenMeetingNotes: (String) -> Void = { _ in }
     public var messageCard: IncomingMessage?
+    public var onDismissMessage: (String) -> Void = { _ in }
     public var isMessageCardHidden = false
     // A message that came in while the notch is open on a chat, shown under the answer instead of as a card.
     public var messageInChat: IncomingMessage?

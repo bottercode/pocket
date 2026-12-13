@@ -109,7 +109,7 @@ struct NotchView: View {
                 Divider().overlay(Theme.line)
             }
             if let message = model.messageCard {
-                MessageCard(message: message)
+                MessageCard(message: message, dismiss: { model.onDismissMessage(message.id) })
                 if model.mode != .resting || confirmations.current != nil || model.meetingNotes != nil { Divider().overlay(Theme.line) }
             }
             if let card = model.meetingNotes {

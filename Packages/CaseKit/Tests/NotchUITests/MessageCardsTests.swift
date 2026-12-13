@@ -49,6 +49,35 @@ struct MessageCardsTests {
     private let world = MessageCardsWorld()
     private var card: IncomingMessage? { world.model.messageCard }
 
+    @Test func dismissOnlyRemovesTheDisplayedMessage() {
+        world.cards.receive(world.message("1"))
+        world.cards.receive(world.message("2", chat: "other"))
+        world.cards.receive(world.message("3"))
+        world.model.onDismissMessage("1")
+        #expect(card?.id == "3")
+        world.model.onDismissMessage("3")
+        #expect(card?.id == "2")
+        world.model.onDismissMessage("3")
+        #expect(card?.id == "2")
+    }
+
+    @Test func dismissInlineLeavesChatOpenAndShowsNextMessage() {
+        world.chatOpen()
+        world.cards.receive(world.message("1"))
+        world.cards.receive(world.message("2", chat: "other"))
+        world.model.onDismissMessage("1")
+        #expect(world.model.messageInChat?.id == "2")
+        world.model.onDismissMessage("2")
+        #expect(world.model.messageInChat == nil && card == nil)
+    }
+
+    @Test func dismissDoesNothingToAHiddenCard() {
+        world.cards.receive(world.message("1"))
+        _ = world.cards.hide()
+        world.model.onDismissMessage("1")
+        #expect(world.cards.bringBack() && card?.id == "1")
+    }
+
     @Test func aMessageShowsAHeadsUpCard() {
         world.cards.receive(world.message("1"))
         #expect(card?.sender == "Priya" && card?.text == "Reached?" && card?.app == "WhatsApp" && card?.time == "now")

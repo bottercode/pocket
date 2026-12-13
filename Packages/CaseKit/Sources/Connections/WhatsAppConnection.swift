@@ -23,7 +23,11 @@ public enum WhatsAppFailure: LocalizedError, Equatable {
         switch self {
         case .notConnected: "WhatsApp isn't connected to Case."
         case .noAnswer: "WhatsApp didn't answer, so it may not have been sent."
-        case .notSent(let reason): reason == "not on WhatsApp" ? "That number isn't on WhatsApp." : "WhatsApp didn't send it."
+        case .notSent("not on WhatsApp"): "That number isn't on WhatsApp."
+        case .notSent("mention ambiguous"): "More than one group member matches that tag. Which full name or number should I use?"
+        case .notSent("mention missing"): "I couldn't match a tag to a group member. What's their full name or number?"
+        case .notSent("mention unavailable"): "I couldn't check the WhatsApp group members. Nothing was sent."
+        case .notSent: "WhatsApp didn't send it."
         }
     }
 }

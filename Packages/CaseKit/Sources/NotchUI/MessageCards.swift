@@ -3,7 +3,7 @@ import Foundation
 
 // Shows new messages one at a time: as a heads-up card when the notch is free, or as a line under the chat when the notch is
 // open on a finished answer. The user replies from the chat: tapping or holding ⌥⌘ while either shows hands its message to
-// the chat. A message stays until the user dismisses it (Esc on the card) or replies; ↑ tucks the card behind a dot until
+// the chat. A message stays until the user dismisses it (Esc or its Dismiss button) or replies; ↑ tucks the card behind a dot until
 // ⌥⌘ is tapped. When the chat closes, a line not replied to becomes a card.
 @MainActor
 public final class MessageCards {
@@ -31,6 +31,10 @@ public final class MessageCards {
         self.now = now
         self.isFree = isFree
         self.fitsInChat = fitsInChat
+        model.onDismissMessage = { [weak self] id in
+            guard let self, self.isShown || self.isInChat, self.cards.current?.message.id == id else { return }
+            self.dismiss()
+        }
     }
 
     // MARK: Messages

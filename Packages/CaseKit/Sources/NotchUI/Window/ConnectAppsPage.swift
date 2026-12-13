@@ -1,3 +1,4 @@
+import AppKit
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
@@ -16,7 +17,7 @@ struct ConnectAppsPage: View {
                             SectionTitle(title: "Built in")
                             VStack(spacing: 0) {
                                 ForEach(window.builtInApps) { app in
-                                    AppLine(name: app.name, use: app.use) {
+                                    AppLine(id: app.id, name: app.name, use: app.use) {
                                         if app.isAllowed {
                                             Text("On").font(WindowStyle.label).foregroundStyle(Theme.faint)
                                         } else {
@@ -29,7 +30,7 @@ struct ConnectAppsPage: View {
                         }
                         VStack(alignment: .leading, spacing: 6) {
                             SectionTitle(title: "Connect")
-                            AppLine(name: "WhatsApp", use: whatsAppLine) { whatsAppAction }
+                            AppLine(id: "whatsapp", name: "WhatsApp", use: whatsAppLine) { whatsAppAction }
                         }
                     }
                     .frame(maxWidth: WindowStyle.column + 40, alignment: .leading)
@@ -57,12 +58,16 @@ struct ConnectAppsPage: View {
 }
 
 private struct AppLine<Trailing: View>: View {
+    var id: String
     var name: String
     var use: String
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
+            ConnectionIcon(id: id)
+                .frame(width: 40, height: 40)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
                 Text(use).font(.system(size: 13)).foregroundStyle(Theme.faint).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -72,6 +77,32 @@ private struct AppLine<Trailing: View>: View {
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Separator() }
+    }
+}
+
+// The app's own icon when it's installed, otherwise a plain symbol: WhatsApp links without its desktop app.
+private struct ConnectionIcon: View {
+    let id: String
+
+    private static let apps: [String: (bundle: String, symbol: String)] = [
+        "messages": ("com.apple.MobileSMS", "message.fill"),
+        "contacts": ("com.apple.AddressBook", "person.crop.rectangle"),
+        "reminders": ("com.apple.reminders", "checklist"),
+        "chrome": ("com.google.Chrome", "globe"),
+        "whatsapp": ("net.whatsapp.WhatsApp", "bubble.left.fill"),
+    ]
+
+    var body: some View {
+        let app = Self.apps[id]
+        if let bundle = app?.bundle, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                .resizable()
+                .scaledToFit()
+        } else {
+            Image(systemName: app?.symbol ?? "app")
+                .font(.system(size: 21))
+                .foregroundStyle(Theme.muted)
+        }
     }
 }
 

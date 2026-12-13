@@ -61,6 +61,15 @@ struct WhatsAppConnectionTests {
         #expect(WhatsAppFailure.notSent("not on WhatsApp").localizedDescription == "That number isn't on WhatsApp.")
     }
 
+    @Test func sendFailureReasonsReadPlainly() {
+        func words(_ reason: String) -> String { WhatsAppFailure.notSent(reason).localizedDescription }
+        #expect(words("mention ambiguous").hasPrefix("More than one group member matches"))
+        #expect(words("mention missing").hasPrefix("I couldn't match a tag"))
+        #expect(words("mention unavailable").hasSuffix("Nothing was sent."))
+        #expect(words("timed out") == "WhatsApp didn't send it.")
+        #expect(words("") == "WhatsApp didn't send it.")
+    }
+
     @Test func manySendsAtOnceEachGetTheirOwnAnswer() async {
         let whatsApp = connection()
         whatsApp.start()
