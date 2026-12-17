@@ -4,18 +4,20 @@ options:
   bundleIdPrefix: com.manav
   deploymentTarget:
     macOS: "26.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MACOSX_DEPLOYMENT_TARGET: "26.0"
     DEVELOPMENT_TEAM: K375AUT99U
     CODE_SIGN_STYLE: Automatic
 
 packages:
   CaseKit:
     path: Packages/CaseKit
+  PocketKit:
+    path: Packages/PocketKit
 
 targets:
   Case:
@@ -70,3 +72,40 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: NO
+
+  # Pocket on the iPhone: asks Case on the Mac, which thinks with Claude, and does the phone tools' work here.
+  Pocket:
+    type: application
+    platform: iOS
+    sources:
+      - Phone
+    dependencies:
+      - package: PocketKit
+        product: PocketKit
+    info:
+      path: Phone/Info.plist
+      properties:
+        CFBundleDisplayName: Pocket
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: pocket
+            CFBundleURLSchemes: [pocket]
+        LSApplicationQueriesSchemes: [shortcuts, tel, sms, mailto]
+        NSCameraUsageDescription: Pocket uses the camera only to scan the pairing code your Mac shows.
+        NSLocalNetworkUsageDescription: Pocket reaches Case on your Mac over this Wi-Fi.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSContactsUsageDescription: Pocket finds who to text, call or email when you ask.
+        NSLocationWhenInUseUsageDescription: Pocket tells Case where you are when you ask, for directions and nearby places.
+        NSCalendarsWriteOnlyAccessUsageDescription: Pocket adds events you ask for to your calendar.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.devansh.pocket
+        DEVELOPMENT_TEAM: 69D7CT363Z
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

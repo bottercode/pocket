@@ -1,3 +1,53 @@
+# Pocket
+
+**Case on your Mac, plus your iPhone as its hands.**
+
+Pocket is Case with a phone. Everything Case does on the Mac still works the same. Pocket adds an iPhone app:
+you ask from the phone, Case thinks on your Mac with the Claude subscription it already uses, and things get done
+on either device. "Text Sam I'm 10 minutes late." "Where am I, and how far is the airport?" "Turn on Do Not
+Disturb." "Find the deck I made yesterday and summarise it." Each step shows on the phone, and anything risky waits
+for your OK there.
+
+## How it fits together
+
+```
+ iPhone (Pocket app)  ⇄  relay (Node, passes sealed messages)  ⇄  Mac (Case + Claude Code)
+   phone tools             can't read anything                     thinks, and runs Mac tools
+```
+
+- **One secret, shown once as a QR code.** From it come the relay room's name and an AES-GCM key, through HKDF.
+  Every message is sealed end to end. The relay only sees which room a message belongs to, and it refuses old or
+  repeated messages.
+- **Phone tools** (`phone_message`, `phone_email`, `phone_call`, `phone_open`, `phone_shortcut`, `phone_location`,
+  `phone_contacts`, `phone_calendar_add`, `phone_clipboard`) sit in Case's toolbox like any other tool. When Claude
+  calls one, Case sends it to the phone and waits for the result. iOS doesn't let apps send a text or email by
+  themselves, so the phone opens its own sheet and you tap Send. Shortcuts cover the rest of the phone: Focus,
+  settings, smart home.
+- Phone tools work while Pocket is open on the phone. A browser can also open the pairing link and chat, but it
+  can't run phone tools.
+
+| Folder | What it is |
+| --- | --- |
+| `Packages/PocketKit` | Swift: pairing, sealing, the relay connection, the conversation (shared by Mac and phone) |
+| `Packages/CaseKit/Sources/PhoneLink` | Case's end: questions from the phone, approvals on the phone, the phone tools |
+| `Phone/` | The iPhone app |
+| `relay/` | The relay, plus it serves `web/` |
+| `web/` | Browser version of the phone app, same protocol in JavaScript |
+
+## Try it
+
+1. Run the relay: `npm install && npm start` (port 8787). Or deploy `relay/` + `web/` anywhere that keeps
+   WebSockets open (Railway, Render, Fly).
+2. Build and run Case (`xcodegen`, then the **Case** scheme). In its menu, choose **Pair your phone…**. Under
+   **Relay**, the address is your Mac's Wi-Fi address by default; put your hosted relay's address there instead
+   if you deployed one.
+3. Build the **Pocket** scheme to your iPhone and scan the code. Or scan it with the Camera to use the browser
+   version.
+
+Tests: `npm test`, `swift test` in `Packages/PocketKit`, and `swift test --filter PhoneLinkTests` in `Packages/CaseKit`.
+
+---
+
 # Case
 
 **The assistant that lives in your Mac's notch, and actually gets things done.**
