@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pocket" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="description" content="Ask Claude Code on your Mac from your phone." />
+    <title>Pocket</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main id="pair" class="pair" hidden>
+      <img class="pair-icon" src="/icons/icon-192.png" alt="" width="88" height="88" />
+      <h1>Pocket</h1>
+      <p class="lead">Ask Claude Code on your Mac from your phone. Watch what it does, and say yes or no to anything risky.</p>
+      <ol class="how">
+        <li>On your Mac, run <code>node mac/pocket.js</code> from the Pocket folder.</li>
+        <li>Scan the code it shows with your phone's camera.</li>
+      </ol>
+      <details class="paste">
+        <summary>Paste a pairing link instead</summary>
+        <form id="paste-form">
+          <input id="paste-input" type="url" placeholder="https://…/#k=…" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+          <button type="submit">Pair</button>
+        </form>
+      </details>
+      <p id="pair-problem" class="problem" role="alert" hidden></p>
+    </main>
+
+    <div id="chat" class="chat" hidden>
+      <header class="bar">
+        <div class="title">
+          <strong id="mac-name">Your Mac</strong>
+          <span id="status" class="status" aria-live="polite"><i></i><span>Connecting…</span></span>
+        </div>
+        <button id="menu-button" class="icon-button" aria-label="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+        <div id="menu" class="menu" role="menu" hidden>
+          <button id="new-chat" role="menuitem">New chat</button>
+          <button id="forget" role="menuitem" class="danger">Forget this Mac</button>
+        </div>
+      </header>
+
+      <aside id="install" class="install" hidden>
+        <span>To keep Pocket, tap <b>Share</b> <span aria-hidden="true">⎋</span> then <b>Add to Home Screen</b>.</span>
+        <button id="install-close" class="icon-button" aria-label="Hide">×</button>
+      </aside>
+
+      <section id="turns" class="turns" aria-live="polite">
+        <div id="empty" class="empty">
+          <p class="empty-title">Ask Claude Code to do something on your Mac.</p>
+          <p>Each step shows here, and anything that changes your Mac waits for your OK.</p>
+        </div>
+      </section>
+
+      <form id="composer" class="composer">
+        <textarea id="question" rows="1" placeholder="Ask your Mac" enterkeyhint="send" aria-label="Question"></textarea>
+        <button id="send" type="submit" class="round" aria-label="Send">↑</button>
+        <button id="stop" type="button" class="round stop" aria-label="Stop" hidden>■</button>
+      </form>
+    </div>
+  </body>
+</html>
