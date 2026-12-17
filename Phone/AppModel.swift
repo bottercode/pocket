@@ -14,7 +14,9 @@ final class AppModel {
     var pairingProblem: String?
 
     @ObservationIgnored private let actions = PhoneActions()
-    @ObservationIgnored private var toolsRun: Set<String> = []
+    /// Each phone tool call by id: nil while it runs, then its result. A repeat of the id (the Mac sends calls again
+    /// after a reconnect) gets the kept result instead of running twice: texting someone twice is worse than not at all.
+    @ObservationIgnored private var toolsRun: [String: PhoneActions.Result?] = [:]
 
     init() {
         if let link = PairingStore.load(), let saved = try? Pairing(link: link) {
@@ -118,16 +120,26 @@ final class AppModel {
         self.channel = channel
     }
 
+    private func answer(_ id: String, _ result: PhoneActions.Result) {
+        channel?.send(["type": "toolResult", "id": .string(id), "ok": .bool(result.ok), "text": .string(result.text)])
+    }
+
     private func receive(_ body: Value) {
         switch body["type"]?.string {
         case "welcome":
             macName = body["mac"]?.string
             conversation.apply(body)
         case "toolCall":
-            guard let id = body["id"]?.string, let tool = body["tool"]?.string, toolsRun.insert(id).inserted else { return }
+            guard let id = body["id"]?.string, let tool = body["tool"]?.string else { return }
+            if let seen = toolsRun[id] {
+                if let result = seen { answer(id, result) }
+                return
+            }
+            toolsRun[id] = .some(nil)
             Task {
                 let result = await actions.run(tool, input: body["input"] ?? [:])
-                channel?.send(["type": "toolResult", "id": .string(id), "ok": .bool(result.ok), "text": .string(result.text)])
+                toolsRun[id] = result
+                answer(id, result)
             }
         default:
             conversation.apply(body)

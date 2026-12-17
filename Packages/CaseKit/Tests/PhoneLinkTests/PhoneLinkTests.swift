@@ -76,6 +76,23 @@ struct PhoneLinkTests {
         #expect(await result.value == Tool.Result("Near Indiranagar, Bengaluru"))
     }
 
+    @Test func aPhoneThatReconnectsGetsTheWaitingCallAgainWithTheSameID() async {
+        let (link, sent) = makeLink()
+        let result = Task { await link.call("phone_message", ["to": "Sam", "text": "Late"]) }
+        #expect(await soon { sent.types.contains("toolCall") })
+        let id = sent.messages.first { $0["type"] == "toolCall" }?["id"]
+        sent.messages = []
+        link.receive(["type": "hello", "device": "iPhone"])
+        #expect(sent.types == ["welcome", "toolCall"])
+        #expect(sent.messages[1]["id"] == id)
+        link.receive(["type": "toolResult", "id": id ?? .null, "ok": true, "text": "Sent."])
+        link.receive(["type": "toolResult", "id": id ?? .null, "ok": true, "text": "Sent."])
+        #expect(await result.value == Tool.Result("Sent."))
+        sent.messages = []
+        link.receive(["type": "hello", "device": "iPhone"])
+        #expect(sent.types == ["welcome"], "an answered call isn't sent again")
+    }
+
     @Test func aFailedPhoneToolIsAnError() async {
         let (link, sent) = makeLink()
         let result = Task { await link.call("phone_contacts", ["query": "Sam"]) }

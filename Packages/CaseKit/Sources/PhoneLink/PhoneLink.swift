@@ -49,6 +49,9 @@ public final class PhoneLink {
     @ObservationIgnored private let macName: String
     @ObservationIgnored private var decisions: [String: CheckedContinuation<Bool, Never>] = [:]
     @ObservationIgnored private var results: [String: CheckedContinuation<Tool.Result, Never>] = [:]
+    /// Phone tool calls still waiting, sent again with the same id when a phone (re)connects:
+    /// the phone runs each id once and answers a repeat with the result it already has.
+    @ObservationIgnored private(set) var pendingCalls: [String: Value] = [:]
     @ObservationIgnored private var pendingReply: (ask: String, text: String)?
     @ObservationIgnored private var replyTimer: Task<Void, Never>?
     /// Sends to the phone. The channel in use; tests replace it.
@@ -125,6 +128,7 @@ public final class PhoneLink {
             Self.log.info("A phone said hello")
             _ = transmit(["type": "welcome", "mac": .string(macName), "version": .number(Double(PocketProtocol.version))])
             snapshot.messages.forEach { _ = transmit($0) }
+            pendingCalls.values.forEach { _ = transmit($0) }
         case "ask":
             guard let id = body["id"]?.string, let text = body["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !text.isEmpty else { return }
@@ -205,9 +209,12 @@ public final class PhoneLink {
             return .error("The phone isn't connected. Pocket has to be open on it for phone tools to work.")
         }
         let id = UUID().uuidString.lowercased()
-        guard transmit(["type": "toolCall", "id": .string(id), "tool": .string(tool), "input": input]) else {
+        let request: Value = ["type": "toolCall", "id": .string(id), "tool": .string(tool), "input": input]
+        guard transmit(request) else {
             return .error("Couldn't reach the phone.")
         }
+        pendingCalls[id] = request
+        defer { pendingCalls[id] = nil }
         return await waitFor(keep: { [weak self] in self?.results[id] = $0 },
                              take: { [weak self] in self?.results.removeValue(forKey: id) }, timeout: timeout,
                              otherwise: .error("The phone didn't answer in time."))
@@ -237,6 +244,7 @@ public final class PhoneLink {
         decisions = [:]
         results.values.forEach { $0.resume(returning: .error("Pocket was unpaired.")) }
         results = [:]
+        pendingCalls = [:]
     }
 }
 
