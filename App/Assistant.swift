@@ -11,6 +11,7 @@ import Notes
 import NotchUI
 import Observation
 import os
+import PhoneLink
 import Safety
 import Setup
 import Tools
@@ -69,6 +70,10 @@ final class Assistant {
     }
     private var chosenScreen: CGDirectDisplayID?
     private var shownOn: CGDirectDisplayID?
+    // Pocket: questions asked from the phone, keyed by the exchange answering them, and their steps' words.
+    let phone = PhoneLink()
+    private var phoneAsks: [String: String] = [:]
+    private var phoneSteps: [String: String] = [:]
 
     func start() async {
         KnowsStore.moveOldFiles()
@@ -122,6 +127,47 @@ final class Assistant {
         screenshots.start()
         _ = whatsAppCards
         connect.start()
+        startPhone()
+    }
+
+    // MARK: Pocket
+
+    private func startPhone() {
+        phone.onAsk = { [weak self] id, text in self?.askFromPhone(id, text) }
+        phone.onStop = { [weak self] ask in
+            guard let self, let answer = beingAnswered, phoneAsks[answer.exchange] == ask else { return }
+            stopAnswering()
+        }
+        phone.onNewChat = { [weak self] in
+            guard let self, beingAnswered == nil else { return }
+            newChatFromWindow()
+            phone.cleared()
+        }
+        phone.start()
+    }
+
+    private func askFromPhone(_ id: String, _ text: String) {
+        guard agent != nil, setup.isReady, !onboarding.isRunning else {
+            phone.started(id, question: text)
+            return phone.finished(id, error: "Case is still getting ready on the Mac. Try again in a moment.")
+        }
+        answer(text, source: "phone", inNotch: false, phoneAsk: id)
+    }
+
+    private func mirrorToPhone(_ event: AgentEvent, in exchange: String) {
+        guard let ask = phoneAsks[exchange] else { return }
+        switch event {
+        case .text:
+            if let text = model.exchanges.first(where: { $0.id == exchange })?.answer { phone.reply(ask, text: text) }
+        case .tool(let id, let name, let input, let parent):
+            guard parent == nil else { return }
+            let words = Toolbox.label(for: name, input: input)
+            phoneSteps[id] = words
+            phone.step(ask, id: id, words: words, done: false)
+        case .toolFinished(let id, _, _):
+            guard let words = phoneSteps.removeValue(forKey: id) else { return }
+            phone.step(ask, id: id, words: words, done: true)
+        }
     }
 
     func placePanel() {
@@ -306,6 +352,13 @@ final class Assistant {
     // The approval shows on its step in the answer being written, in the notch or in the window, and stays there once
     // answered; with no answer to show it in, it shows on its own in the notch.
     func confirm(_ confirmation: Confirmation) async -> Bool {
+        // Asked from the phone, so the person is there and not at the Mac: the approval goes to the phone.
+        if let answer = beingAnswered, let ask = phoneAsks[answer.exchange] {
+            let allowed = await phone.approve(confirmation, ask: ask)
+            ActivityLog.record("approval", ["title": .string(Redaction.hidingAll(in: confirmation.title)), "allowed": .bool(allowed),
+                                            "on": "phone"], in: answer.turn)
+            return allowed
+        }
         guard let answer = beingAnswered, model.exchanges.contains(where: { $0.id == answer.exchange }) else {
             return await withNotchKeyboard { await confirmations.ask(confirmation) }
         }
@@ -549,7 +602,10 @@ final class Assistant {
         } confirm: { [weak self] confirmation in
             await self?.confirm(confirmation) ?? false
         }
-        let server = try? ToolServer(tools: tools)
+        let phoneTools = PhoneTools.all(link: phone) { [weak self] confirmation in
+            await self?.confirm(confirmation) ?? false
+        }
+        let server = try? ToolServer(tools: tools + phoneTools)
         let config = try? await server?.start()
         toolServer = server
         toolConfig = config
@@ -801,7 +857,7 @@ final class Assistant {
         model.mode = .setup(setup.hold(question))
     }
 
-    private func answer(_ question: String, source: String, inNotch: Bool) {
+    private func answer(_ question: String, source: String, inNotch: Bool, phoneAsk: String? = nil) {
         guard agent != nil else { return showHint("Case is still starting. Try again in a moment.", isError: false) }
         autoHide.cancel()
         confirmations.denyAll()
@@ -821,12 +877,16 @@ final class Assistant {
         model.chatHint = nil
         model.exchanges.append(exchange)
         beingAnswered = (exchange.id, turn)
+        if let phoneAsk {
+            phoneAsks[exchange.id] = phoneAsk
+            phone.started(phoneAsk, question: question)
+        }
         if inNotch { model.mode = .conversation }
         saveChat()
         window.currentChatID = chatID
         ActivityLog.record("asked", ["question": .string(Redaction.hidingAll(in: question)), "source": .string(source)], in: turn)
         ActivityLog.beginTurn(turn)
-        let stamped = Self.stamped(question)
+        let stamped = (phoneAsk == nil ? "" : "[From the phone] ") + Self.stamped(question)
         var context: String?
         if let earlier = continuing {
             continuing = nil
@@ -853,6 +913,7 @@ final class Assistant {
                 let message = [context, reply, looked.message(calendar: .current), stamped].compactMap(\.self).joined(separator: "\n\n")
                 guard let agent = self.agent else { throw AgentError.cancelled }
                 for try await event in agent.send(message) {
+                    defer { mirrorToPhone(event, in: exchange.id) }
                     switch event {
                     case .text(let piece):
                         update(exchange.id) { $0.append(piece) }
@@ -937,6 +998,14 @@ final class Assistant {
 
     // The answer is done, one way or another: it's saved with the chat, and the diary notes how it went.
     private func end(_ id: String, _ status: Exchange.Status, _ turn: ActivityLog.Turn, _ event: String, error: String? = nil) {
+        if let ask = phoneAsks.removeValue(forKey: id) {
+            let problem: String? = switch status {
+            case .stopped: "Stopped."
+            case .failed(let reason): reason
+            default: nil
+            }
+            phone.finished(ask, error: problem)
+        }
         update(id) {
             if status != .done { $0.stopSteps() }
             $0.status = status
@@ -1053,7 +1122,9 @@ final class Assistant {
         try? await fresh.start()
     }
 
-    private static var instructions: String { Instructions.main + Instructions.knowing(KnowsStore().load()) }
+    private static var instructions: String {
+        Instructions.main + "\n\n" + PhoneTools.instructions + Instructions.knowing(KnowsStore().load())
+    }
 
     // Case's Claude, with the helpers it hands research and work in apps to, and the built-in tools they use.
     private static func setup(toolServer: String?) -> ClaudeAgent.Setup {

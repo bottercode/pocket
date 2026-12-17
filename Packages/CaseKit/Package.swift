@@ -9,7 +9,7 @@ let package = Package(
     products: [
         .library(name: "CaseKit", targets: [
             "CaseCore", "Safety", "Brain", "Notes", "Embeddings", "Capture",
-            "Meetings", "Hands", "Connections", "Tools", "Input", "NotchUI", "Setup", "Cleanup", "Knowledge",
+            "Meetings", "Hands", "Connections", "Tools", "Input", "NotchUI", "Setup", "Cleanup", "Knowledge", "PhoneLink",
         ]),
     ],
     dependencies: [
@@ -18,6 +18,7 @@ let package = Package(
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.4.0"),
         .package(url: "https://github.com/FluidInference/FluidAudio", .upToNextMinor(from: "0.18.5")),
         .package(path: "../TranscribeCpp"),
+        .package(path: "../PocketKit"),
     ],
     targets: [
         .target(name: "CaseCore"),
@@ -41,6 +42,7 @@ let package = Package(
         ]),
         .target(name: "Input", dependencies: ["CaseCore", "Cleanup", .product(name: "TranscribeCpp", package: "TranscribeCpp")], swiftSettings: mainActor),
         .target(name: "NotchUI", dependencies: ["CaseCore"], swiftSettings: mainActor),
+        .target(name: "PhoneLink", dependencies: ["CaseCore", "Brain", .product(name: "PocketKit", package: "PocketKit")], swiftSettings: mainActor),
         .target(name: "Setup", dependencies: ["CaseCore", "Safety", "Brain", "Hands", "NotchUI", "Knowledge"], swiftSettings: mainActor),
 
         .testTarget(name: "CaseCoreTests", dependencies: ["CaseCore"]),
@@ -57,6 +59,7 @@ let package = Package(
         .testTarget(name: "ToolsTests", dependencies: ["Tools", "Brain", "CaseCore", "Hands", "Connections", "Notes", "Meetings", "Knowledge"]),
         .testTarget(name: "KnowledgeTests", dependencies: ["Knowledge", "CaseCore"]),
         .testTarget(name: "NotchUITests", dependencies: ["NotchUI"], swiftSettings: mainActor),
+        .testTarget(name: "PhoneLinkTests", dependencies: ["PhoneLink", "Brain", "CaseCore", .product(name: "PocketKit", package: "PocketKit")], swiftSettings: mainActor),
         .testTarget(name: "SetupTests", dependencies: ["Setup", "Brain", "CaseCore", "Hands", "NotchUI", "Knowledge"], swiftSettings: mainActor),
     ]
 )

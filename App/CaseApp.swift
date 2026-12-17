@@ -2,6 +2,7 @@ import AppKit
 import CaseCore
 import Input
 import NotchUI
+import PhoneLink
 import SwiftUI
 
 @main
@@ -23,6 +24,12 @@ struct CaseApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1180, height: 760)
         .defaultLaunchBehavior(.suppressed)
+
+        Window("Pair your phone", id: CaseMenu.pairWindow) {
+            PairPhoneView(phone: appDelegate.assistant.phone)
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
     }
 }
 
@@ -43,6 +50,7 @@ private struct MenuBarMark: View {
 
 private struct CaseMenu: View {
     static let window = "main"
+    static let pairWindow = "pair-phone"
     let assistant: Assistant
     let menu: MenuState
     @Environment(\.openWindow) private var openWindow
@@ -59,6 +67,10 @@ private struct CaseMenu: View {
             NSApp.activate()
         }
         Button(menu.isTakingMeetingNotes ? "Stop Meeting Notes" : "Take Meeting Notes") { assistant.meetingNotes() }
+        Button(assistant.phone.pairing == nil ? "Pair your phone…" : "Pocket (\(assistant.phone.phones > 0 ? "phone connected" : "paired"))…") {
+            openWindow(id: Self.pairWindow)
+            NSApp.activate()
+        }
         Divider()
         #if DEBUG
         Menu("Debug") {

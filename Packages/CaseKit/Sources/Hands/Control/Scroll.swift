@@ -160,7 +160,7 @@ extension Control {
             visited += 1
             let info = Accessibility.attributes(of: element)
             if info.role == kAXScrollAreaRole {
-                let size = info.frame.width * info.frame.height
+                let size = Double(info.frame.width * info.frame.height)
                 if size > best?.size ?? 0 { best = (element, size) }
             }
             if info.role != "AXWebArea" { stack += info.children }
