@@ -31,16 +31,17 @@ for your OK there.
 | `Packages/PocketKit` | Swift: pairing, sealing, the relay connection, the conversation (shared by Mac and phone) |
 | `Packages/CaseKit/Sources/PhoneLink` | Case's end: questions from the phone, approvals on the phone, the phone tools |
 | `Phone/` | The iPhone app |
-| `relay/` | The relay, plus it serves `web/` |
+| `cloudflare/` | The relay as a Cloudflare Worker (the hosted one) |
+| `relay/` | The same relay in Node, for running it yourself; it also serves `web/` |
 | `web/` | Browser version of the phone app, same protocol in JavaScript |
 
 ## Try it
 
-1. Run the relay: `npm install && npm start` (port 8787). Or deploy `relay/` + `web/` anywhere that keeps
-   WebSockets open (Railway, Render, Fly).
+1. The relay runs free on Cloudflare at `https://pocket-relay.gigsift.workers.dev` (`cloudflare/worker.js`: one
+   Durable Object per pairing; `npm run deploy` to update it). To keep everything on your Wi-Fi instead, run
+   `npm install && npm start` (port 8787). `RELAY_URL=<address> npm test` checks any relay.
 2. Build and run Case (`xcodegen`, then the **Case** scheme). In its menu, choose **Pair your phone…**. Under
-   **Relay**, the address is your Mac's Wi-Fi address by default; put your hosted relay's address there instead
-   if you deployed one.
+   **Relay**, you can switch to a relay on your Wi-Fi or your own deployment.
 3. Build the **Pocket** scheme to your iPhone and scan the code. Or scan it with the Camera to use the browser
    version.
 

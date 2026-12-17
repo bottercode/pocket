@@ -49,7 +49,7 @@ struct PairPhoneView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     TextField("https://your-relay.example", text: $relay)
                         .textFieldStyle(.roundedBorder)
-                    Text("Where your Mac and phone meet. Run `npm start` in the Pocket folder to use this Mac on your Wi-Fi, or put your hosted relay's address. Changing it makes a new code.")
+                    Text("Where your Mac and phone meet; it passes sealed messages it can't read. To keep it on your Wi-Fi instead, run `npm start` in the Pocket folder and use http://\(PhoneLink.localAddress ?? "this-mac"):8787. Changing it makes a new code.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

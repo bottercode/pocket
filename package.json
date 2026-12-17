@@ -4,12 +4,19 @@
   "private": true,
   "description": "Ask Claude Code on your Mac from your phone.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node relay/server.js",
+    "dev:cloudflare": "wrangler dev",
+    "deploy": "wrangler deploy",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
   }
 }

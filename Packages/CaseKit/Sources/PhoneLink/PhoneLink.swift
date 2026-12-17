@@ -9,9 +9,12 @@ import PocketKit
 /// and does the phone tools' work. The phone and Case meet at a relay that only passes sealed messages along.
 @Observable
 public final class PhoneLink {
-    /// Where the Mac and phone meet: set in the pairing window, else the relay running on this Mac (`npm start`).
+    /// Pocket's relay on Cloudflare (cloudflare/worker.js), used unless the pairing window names another.
+    public static let hostedRelay = URL(string: "https://pocket-relay.gigsift.workers.dev")!
+
+    /// Where the Mac and phone meet: the one set in the pairing window, else the hosted relay.
     public static var defaultRelay: URL {
-        UserDefaults.standard.string(forKey: "PocketRelay").flatMap(URL.init(string:)) ?? URL(string: "http://\(localAddress ?? "127.0.0.1"):8787")!
+        UserDefaults.standard.string(forKey: "PocketRelay").flatMap(URL.init(string:)) ?? hostedRelay
     }
 
     /// This Mac's address on the Wi-Fi, which the phone can reach when the relay runs here.

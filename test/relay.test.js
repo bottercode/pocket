@@ -12,13 +12,15 @@ import { envelope } from "../web/shared/protocol.js";
 let relay;
 let base;
 
+// RELAY_URL runs the same tests against another relay, such as the Cloudflare one under `npx wrangler dev`.
 before(async () => {
+  if (process.env.RELAY_URL) return void (base = process.env.RELAY_URL);
   relay = startRelay({ port: 0, log: () => {} });
   await once(relay.server, "listening");
   base = `http://127.0.0.1:${relay.server.address().port}`;
 });
 
-after(() => relay.close());
+after(() => relay?.close());
 
 const until = async (check, ms = 3000) => {
   const end = Date.now() + ms;
@@ -66,7 +68,7 @@ test("serves the web app with strict headers, and nothing outside it", async () 
   assert.equal(page.status, 200);
   assert.match(await page.text(), /<title>Pocket<\/title>/);
   assert.match(page.headers.get("content-security-policy"), /default-src 'self'/);
-  assert.equal((await fetch(`${base}/shared/crypto.js`)).headers.get("content-type"), "text/javascript; charset=utf-8");
+  assert.equal((await fetch(`${base}/shared/crypto.js`)).headers.get("content-type").split(";")[0], "text/javascript");
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
   assert.equal((await fetch(`${base}/%2e%2e/relay/server.js`)).status, 404);
   assert.equal((await fetch(`${base}/healthz`)).status, 200);
